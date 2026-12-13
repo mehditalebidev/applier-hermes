@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_macros.html" import score %}
+{% block title %}Board{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="label">Applications</span><h1>Board</h1></div>
+  <div class="spacer"></div>
+  <span class="muted small">Drag a card to change status. On a phone, open the card and use “Change status”.</span>
+  <a class="btn small" href="/board?show_closed={{ 0 if show_closed else 1 }}">{{ 'Hide' if show_closed else 'Show' }} withdrawn & closed</a>
+</div>
+<div class="board">
+  {% for col in cols %}
+  <section class="col" data-status="{{ col }}" aria-label="{{ col|label }}">
+    <h3><span class="st st-{{ col }}">{{ col|label }}</span><span class="badge quiet">{{ grouped[col]|length }}</span></h3>
+    {% for job, comp in grouped[col] %}
+    <a class="kcard" draggable="true" data-id="{{ job.id }}" href="/jobs/{{ job.id }}" style="color:inherit;text-decoration:none">
+      <div class="t">{{ job.title }}</div>
+      <div class="c">{{ comp.name if comp else '—' }}</div>
+      <div class="m"><span>{{ job.status_changed_at|ago }}</span>{% if job.score is not none %}<span class="num">fit {{ '%g'|format(job.score) }}</span>{% endif %}</div>
+    </a>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  let dragId = null, saving = false;
+  const warn = (text) => {
+    let error = document.getElementById('board-error');
+    if (!error) {
+      error = document.createElement('div'); error.id = 'board-error';
+      error.className = 'banner err'; error.setAttribute('role', 'alert');
+      document.querySelector('.board').before(error);
+    }
+    error.textContent = text;
+  };
+  document.querySelectorAll(".kcard").forEach((c) => {
+    c.addEventListener("dragstart", (e) => {
+      if (saving) { e.preventDefault(); return; }
+      dragId = c.dataset.id; c.classList.add("dragging"); e.dataTransfer.effectAllowed = "move";
+    });
+    c.addEventListener("dragend", () => c.classList.remove("dragging"));
+  });
+  document.querySelectorAll(".col").forEach((col) => {
+    col.addEventListener("dragover", (e) => { e.preventDefault(); col.classList.add("over"); });
+    col.addEventListener("dragleave", () => col.classList.remove("over"));
+    col.addEventListener("drop", async (e) => {
+      e.preventDefault(); col.classList.remove("over");
+      if (!dragId || saving) return;
+      const id = dragId;
+      dragId = null;
+      const card = document.querySelector(`.kcard[data-id="${id}"]`);
+      if (!card || card.parentElement === col) return;
+      const original = card.parentElement, next = card.nextSibling;
+      saving = true;
+      col.appendChild(card);
+      const body = new URLSearchParams({ status: col.dataset.status, reason: "moved on board" });
+      try {
+        const r = await fetch(`/jobs/${id}/status`, { method: "POST", body, headers: { "HX-Request": "true" } });
+        if (!r.ok) throw new Error('Status update refused');
+        document.getElementById('board-error')?.remove();
+      } catch (_) {
+        original.insertBefore(card, next);
+        warn('Could not confirm the status change. The card was restored; refresh to check the saved status before retrying.');
+      } finally {
+        saving = false;
+        document.querySelectorAll(".col").forEach((c) => { c.querySelector(".badge").textContent = c.querySelectorAll(".kcard").length; });
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

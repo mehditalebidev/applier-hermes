@@ -1,0 +1,15 @@
+# Optional user service, not installed by the port. No scheduled network work by default.
+[Unit]
+Description=Hermes application tracker (local UI and browser worker)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/projects/applier-hermes
+ExecStart=%h/projects/applier-hermes/start.sh
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

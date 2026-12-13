@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status, score %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="label">Overview</span><h1>Your job search</h1></div>
+</div>
+
+<section class="stats">
+  <div class="card stat"><div class="value">{{ stats.applied_week }}</div><span class="label">Applied · 7 days</span></div>
+  <div class="card stat"><div class="value">{{ stats.applied_total }}</div><span class="label">Applied · total</span></div>
+  <div class="card stat"><div class="value">{% if stats.response_rate is not none %}{{ stats.response_rate }}<small>%</small>{% else %}–{% endif %}</div><span class="label">Response rate</span></div>
+  <div class="card stat"><div class="value" style="color:#c26a12">{{ stats.interviews }}</div><span class="label">Interviews & tests</span></div>
+  <div class="card stat"><div class="value" style="color:var(--moss)">{{ stats.offers }}</div><span class="label">Offers</span></div>
+  <div class="card stat"><div class="value">{{ stats.inbox }}</div><span class="label"><a href="/jobs">To review</a> · {{ stats.new_today }} new today</span></div>
+</section>
+
+{% if errors %}
+<details class="banner err" id="background-errors" style="display:block">
+  <summary>{{ errors|length }} background task{{ 's' if errors|length != 1 else '' }} need attention</summary>
+  <p class="small">These are saved failures, not tasks still running. Open a job to retry or dismiss its error.</p>
+  {% for job in errors %}
+  <p class="small"><a href="/jobs/{{ job.id }}">{{ job.title }}</a>: {{ job.task_state[7:]|truncate(180) }}</p>
+  {% endfor %}
+</details>
+{% endif %}
+
+<div class="grid cols-3">
+  <section class="card">
+    <span class="label">Pipeline</span>
+    {% set maxn = (funnel|map(attribute=1)|max) or 1 %}
+    <div class="funnel">
+      {% for st, n in funnel %}
+      <a class="bar" href="/jobs?status={{ st }}" style="color:inherit;text-decoration:none">
+        <span>{{ st|label }}</span>
+        <span class="track"><span class="fill st-{{ st }}" style="width:{{ (100 * n / maxn)|round(1) }}%;background:var(--c)"></span></span>
+        <span class="n">{{ n }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="row small" style="margin-top:12px">
+      {% for st, n in ends %}<a href="/jobs?status={{ st }}">{{ status(st) }}</a> <span class="num">{{ n }}</span>{% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <span class="label">Next up</span>
+    {% if upcoming %}
+    <ul class="timeline">
+      {% for dt, ev in upcoming %}
+      <li><span class="ic gmail"></span>
+        <div class="when num">{{ dt|date('%a %d %b, %H:%M') }} · {{ dt|ago }}</div>
+        <div class="what"><a href="/jobs/{{ ev.job_id }}">{{ up_jobs[ev.job_id].title }}</a></div>
+        <div class="small muted">{{ ev.summary }}</div>
+        {% if ev.data.next_step %}<div class="extra">{{ ev.data.next_step }}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if todo_tailored %}
+    <div class="label" style="margin:6px 0">Tailored, not applied yet</div>
+    {% for j in todo_tailored[:6] %}
+      <div class="row" style="margin-bottom:6px">{{ score(j.score) }}<a href="/jobs/{{ j.id }}">{{ j.title }}</a> <span class="muted small">{{ companies[j.company_id].name if j.company_id in companies }}</span></div>
+    {% endfor %}
+    {% endif %}
+    {% if todo_short %}
+    <div class="label" style="margin:10px 0 6px">Shortlisted, tailor next</div>
+    {% for j in todo_short %}
+      <div class="row" style="margin-bottom:6px">{{ score(j.score) }}<a href="/jobs/{{ j.id }}">{{ j.title }}</a> <span class="muted small">{{ companies[j.company_id].name if j.company_id in companies }}</span></div>
+    {% endfor %}
+    {% endif %}
+    {% if not (upcoming or todo_tailored or todo_short) %}
+    <div class="empty">
+      <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="30" fill="#ebe4d6"/><path d="M27 41l9 9 17-19" fill="none" stroke="#3d7a56" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Nothing waiting. Press <b>Find jobs</b> or <a href="/add">add a job</a>.
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <span class="label">Recent activity</span>
+    {% if recent %}
+    <ul class="timeline">
+      {% for ev in recent %}
+      {% set j = recent_jobs.get(ev.job_id) %}
+      <li><span class="ic {{ ev.source }}"></span>
+        <div class="when">{{ ev.at|ago }} · {{ ev.source }}</div>
+        <div class="what small"><a href="/jobs/{{ ev.job_id }}">{{ j.title if j else 'Job' }}</a>{% if j and j.company_id in companies %} <span class="muted">· {{ companies[j.company_id].name }}</span>{% endif %}</div>
+        <div class="small muted">{{ ev.summary }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">No activity yet.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

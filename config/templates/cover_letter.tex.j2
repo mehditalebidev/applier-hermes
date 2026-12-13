@@ -1,0 +1,39 @@
+((= Default cover letter template. A file cover_letter.local.tex.j2 overrides this one. =))
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+\else
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\fi
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.8em}
+
+\begin{document}
+
+{\Large\bfseries ((( p.name )))}\\
+((( p.location )))((* if p.email *)) \,|\, ((( p.email )))((* endif *))((* if p.phone *)) \,|\, ((( p.phone )))((* endif *))
+
+\vspace{1em}
+((( date )))
+
+((( company )))((* if job_location *))\\ ((( job_location )))((* endif *))
+
+\textbf{Application: ((( job_title )))}
+
+((( greeting )))
+
+((* for para in paragraphs *))
+((( para )))
+
+((* endfor *))
+((( closing )))
+
+((( p.name )))
+
+\end{document}

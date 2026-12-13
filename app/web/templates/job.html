@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status, score, status_select %}
+{% block title %}{{ job.title }}{% endblock %}
+{% block content %}
+{% if job.task_state and not job.task_state.startswith('error') %}
+<div id="task" hx-get="/jobs/{{ job.id }}/task" hx-trigger="every 3s" hx-swap="innerHTML">{% include "_task.html" %}</div>
+{% elif job.task_state %}
+<div class="banner err">{{ job.task_state[7:] }}
+  <form class="inline" method="post" action="/jobs/{{ job.id }}/clear-error" style="margin-left:auto"><button class="btn small">Dismiss</button></form></div>
+{% endif %}
+
+<div class="card" style="margin-bottom:16px">
+  <div class="job-head">
+    {{ score(job.score) }}
+    <div style="flex:1;min-width:0">
+      <div class="label">{{ company.name if company else 'Unknown company' }}{% if job.department %} · {{ job.department }}{% endif %}</div>
+      <h1 style="margin:2px 0 0">{{ job.title }}</h1>
+      <div class="meta">
+        <span>📍 <b>{{ job.location or 'Location unknown' }}</b>{% if job.remote %} · remote possible{% endif %}</span>
+        {% if job.salary %}<span>💶 <b>{{ job.salary }}</b></span>{% endif %}
+        <span>Posted <b class="num">{{ job.posted_at|date if job.posted_at else 'unknown' }}</b></span>
+        <span>Found <b class="num">{{ job.first_seen_at|date }}</b> via {{ job.source.replace('_',' ') }}</span>
+        {% if job.closed_at %}<span style="color:var(--stamp)">Posting closed <b class="num">{{ job.closed_at|date }}</b></span>{% endif %}
+        {% if job.url %}<a href="{{ job.url }}" target="_blank" rel="noopener noreferrer">Open posting ↗</a>{% endif %}
+      </div>
+    </div>
+    <div class="row" style="justify-content:flex-end">
+      {{ status(job.status) }}
+      {{ status_select(job, statuses) }}
+    </div>
+  </div>
+  {% if job.score_summary %}<p style="margin:12px 0 0">{{ job.score_summary }}</p>{% endif %}
+</div>
+
+<div class="grid main-side">
+  <div>
+    <section class="card" id="documents">
+      <div class="row" style="margin-bottom:8px">
+        <span class="label">Resume & cover letter</span>
+        <span style="flex:1"></span>
+        <form class="inline" method="post" action="/jobs/{{ job.id }}/tailor">
+          <button class="btn primary small" data-busy="Starting…" {% if job.task_state and not job.task_state.startswith('error') %}disabled{% endif %}>✎ {{ 'Tailor again' if resumes else 'Tailor for this job' }}</button>
+        </form>
+      </div>
+      {% if not resumes and not covers %}
+      <p class="muted small">No documents yet. Tailoring takes about one minute. It uses only facts from your profile, then a fact checker reviews every line.</p>
+      {% endif %}
+      {% for group, title in [(resumes, 'Resume'), (covers, 'Cover letter')] %}
+        {% for d in group %}
+        <div class="doc">
+          <span class="v">{{ title[0] }}{{ d.version }}</span>
+          <div style="flex:1;min-width:0">
+            <b>{{ title }} v{{ d.version }}</b> <span class="muted small">{{ d.created_at|ago }}</span>
+            {% if d.verified is sameas true %}<span class="chip" style="color:var(--moss)">✓ fact-checked</span>
+            {% elif d.verified is sameas false %}<span class="chip" style="color:var(--stamp)">⚠ check {{ d.verify_notes|length }} notes</span>{% endif %}
+            {% if d.render_error %}<div class="small" style="color:var(--stamp)">PDF failed: {{ d.render_error|truncate(200) }}</div>{% endif %}
+            {% if d.verify_notes %}
+            <details class="small"><summary>Fact-check notes ({{ d.verify_notes|length }})</summary>
+              <ul class="notes-list">{% for n in d.verify_notes %}<li class="{{ n.severity|default('high') }}"><b>{{ n.issue }}</b><br><span class="muted">{{ n.where }}</span></li>{% endfor %}</ul>
+            </details>
+            {% endif %}
+          </div>
+          {% if d.pdf_path %}
+          <a class="btn small" href="/docs/{{ d.id }}/pdf" target="pdfview" title="Show in the preview below">View</a>
+          <a class="btn small" href="/docs/{{ d.id }}/pdf" target="_blank" rel="noopener" title="Open the PDF in a new browser tab">Open ↗</a>
+          <a class="btn small ghost" href="/docs/{{ d.id }}/pdf?download=1" title="Download the PDF file" aria-label="Download PDF">⬇</a>
+          {% endif %}
+          <a class="btn small ghost" href="/docs/{{ d.id }}/edit">Edit</a>
+        </div>
+        {% endfor %}
+      {% endfor %}
+      {% set latest_resume = resumes[0] if resumes else none %}
+      {% if latest_resume and latest_resume.content.keywords_missing %}
+      <p class="small" style="margin-top:10px"><span class="label">Job asks for, not in your profile:</span><br>{{ latest_resume.content.keywords_missing|join(' · ') }}</p>
+      {% endif %}
+      {% if resumes and resumes[0].pdf_path %}
+      <iframe class="pdf-frame" name="pdfview" src="/docs/{{ resumes[0].id }}/pdf" title="Document preview" style="margin-top:12px"></iframe>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <details {% if not resumes %}open{% endif %}>
+        <summary class="label" style="display:inline">Job description</summary>
+        <div class="desc" style="margin-top:10px">{% if job.description_md %}{{ job.description_md|md|safe }}{% else %}<p class="muted">No description stored. Edit the job below to paste it.</p>{% endif %}</div>
+      </details>
+    </section>
+
+    {% if job.score_reasons or job.gaps %}
+    <section class="card grid cols-2">
+      <div><span class="label">Why it fits</span><ul class="notes-list">{% for r in job.score_reasons %}<li>{{ r }}</li>{% endfor %}</ul></div>
+      <div><span class="label">Gaps</span><ul class="notes-list">{% for g in job.gaps %}<li>{{ g }}</li>{% endfor %}</ul>
+        <form method="post" action="/jobs/{{ job.id }}/score" style="margin-top:8px"><button class="btn small ghost">↻ Score again</button></form></div>
+    </section>
+    {% elif not job.task_state %}
+    <section class="card"><form method="post" action="/jobs/{{ job.id }}/score"><button class="btn small">Score fit with LLM</button></form></section>
+    {% endif %}
+
+    <section class="card">
+      <details><summary class="label" style="display:inline">Edit job details</summary>
+      <form method="post" action="/jobs/{{ job.id }}/edit" style="margin-top:12px">
+        <label class="field"><span>Title</span><input type="text" name="title" value="{{ job.title }}" required></label>
+        <div class="grid cols-2">
+          <label class="field"><span>Location</span><input type="text" name="location" value="{{ job.location or '' }}"></label>
+          <label class="field"><span>Salary</span><input type="text" name="salary" value="{{ job.salary or '' }}"></label>
+        </div>
+        <label class="field"><span>Posting URL</span><input type="url" name="url" value="{{ job.url or '' }}"></label>
+        <label class="field"><span>Description (Markdown, leave as is to keep)</span><textarea name="description_md" rows="8">{{ job.description_md or '' }}</textarea></label>
+        <label class="field"><span>Private notes</span><textarea class="prose" name="notes" rows="3">{{ job.notes or '' }}</textarea></label>
+        <button class="btn primary small">Save</button>
+      </form></details>
+    </section>
+  </div>
+
+  <aside>
+    <section class="card" id="apply">
+      <span class="label">Application</span>
+      {% for a in apps %}
+      <dl class="kv" style="margin-bottom:12px">
+        <dt>Applied</dt><dd class="num"><b>{{ a.applied_at|date('%d %b %Y, %H:%M') }}</b> · {{ a.applied_at|ago }}</dd>
+        <dt>Channel</dt><dd>{{ a.channel.replace('_',' ') }}</dd>
+        {% if a.apply_url %}<dt>Where</dt><dd><a href="{{ a.apply_url }}" target="_blank" rel="noopener noreferrer">{{ a.apply_url|truncate(40) }}</a></dd>{% endif %}
+        <dt>Resume</dt><dd>{% if a.resume_doc_id and a.resume_doc_id in doc_by_id %}<a href="/docs/{{ a.resume_doc_id }}/pdf" target="_blank">v{{ doc_by_id[a.resume_doc_id].version }}</a>{% else %}<span class="muted">not recorded</span>{% endif %}</dd>
+        <dt>Cover letter</dt><dd>{% if a.cover_doc_id and a.cover_doc_id in doc_by_id %}<a href="/docs/{{ a.cover_doc_id }}/pdf" target="_blank">v{{ doc_by_id[a.cover_doc_id].version }}</a>{% else %}<span class="muted">none</span>{% endif %}</dd>
+        {% for k, v in a.personal_info.items() if k != 'links' %}<dt>{{ k.replace('_',' ') }}</dt><dd>{{ v }}</dd>{% endfor %}
+        {% for k, v in a.answers.items() %}<dt>{{ k.replace('_',' ') }}</dt><dd>{{ v }}</dd>{% endfor %}
+        {% if a.notes %}<dt>Notes</dt><dd>{{ a.notes }}</dd>{% endif %}
+      </dl>
+      {% endfor %}
+      {% for r in runs[:3] %}
+      <p class="small" style="margin:0 0 8px"><a href="/apply/{{ r.id }}">Bot run #{{ r.id }}</a> · <span class="chip dot apply-chip st-{{ r.status }}">{{ APPLY_STATUS.get(r.status, r.status) }}</span> <span class="muted">{{ r.updated_at|ago }}</span></p>
+      {% endfor %}
+      {% set existing_runs = runs|rejectattr('status', 'equalto', 'cancelled')|list %}
+      {% if existing_runs and not apps %}
+      <p><a class="btn primary" href="/apply/{{ existing_runs[0].id }}">Open existing run</a></p>
+      <p class="muted small">Continue or resolve this run before starting another. This prevents duplicate applications.</p>
+      {% elif not apps and not job.closed_at %}
+      <form method="post" action="/jobs/{{ job.id }}/autoapply" style="margin-bottom:12px">
+        <button class="btn primary" data-busy="Opening run…" title="Prepares the application and stops for your review">🤖 Apply with the bot</button>
+        <div class="muted small" style="margin-top:6px">{% if not resumes %}Tailors the resume and cover letter first. {% endif %}You review everything before it is sent. Logins and CAPTCHAs need the browser on your PC.</div>
+      </form>
+      {% elif job.closed_at and not apps %}
+      <p class="muted small">This posting is closed. Automatic applying is unavailable.</p>
+      {% endif %}
+      <details>
+        <summary>{{ 'Record another application' if apps else 'I applied myself — record it' }}</summary>
+        <form method="post" action="/jobs/{{ job.id }}/apply" style="margin-top:10px">
+          <label class="field"><span>When</span><input type="datetime-local" name="applied_at" value="{{ now_local }}"></label>
+          <label class="field"><span>Channel</span>
+            <select name="channel">{% for c in ['company_site','linkedin','email','referral','recruiter','other'] %}<option value="{{ c }}">{{ c.replace('_',' ') }}</option>{% endfor %}</select></label>
+          <label class="field"><span>Application URL</span><input type="url" name="apply_url" value="{{ job.url or '' }}"></label>
+          <div class="grid cols-2">
+            <label class="field"><span>Resume sent</span><select name="resume_doc_id"><option value="">— none / own —</option>{% for d in resumes %}<option value="{{ d.id }}" {% if loop.first %}selected{% endif %}>v{{ d.version }}</option>{% endfor %}</select></label>
+            <label class="field"><span>Cover letter sent</span><select name="cover_doc_id"><option value="">— none —</option>{% for d in covers %}<option value="{{ d.id }}" {% if loop.first %}selected{% endif %}>v{{ d.version }}</option>{% endfor %}</select></label>
+          </div>
+          <label class="field"><span>Personal info used (JSON, edit if you typed something else)</span><textarea name="personal_json" rows="5">{{ personal|tojson_pretty }}</textarea></label>
+          <label class="field"><span>Form answers given (JSON)</span><textarea name="answers_json" rows="5">{{ answers|tojson_pretty }}</textarea></label>
+          <label class="field"><span>Notes</span><textarea class="prose" name="notes" rows="2" placeholder="Referral name, extra questions, …"></textarea></label>
+          <button class="btn primary">✓ Save application</button>
+        </form>
+      </details>
+    </section>
+
+    {% if contacts %}
+    <section class="card">
+      <span class="label">Contacts</span>
+      {% for c in contacts %}<div class="small" style="margin-bottom:6px"><b>{{ c.name or c.email }}</b>{% if c.role %} · {{ c.role }}{% endif %}{% if c.email %}<br><a href="mailto:{{ c.email }}">{{ c.email }}</a>{% endif %}</div>{% endfor %}
+    </section>
+    {% endif %}
+
+    <section class="card" id="timeline">
+      <span class="label">Timeline</span>
+      <form method="post" action="/jobs/{{ job.id }}/note" class="row" style="margin-bottom:14px;flex-wrap:nowrap">
+        <select name="kind" style="width:auto"><option value="note">Note</option><option value="interview">Interview</option><option value="call">Call</option></select>
+        <input type="text" name="text" placeholder="Add a note…" required>
+        <button class="btn small">Add</button>
+      </form>
+      <ul class="timeline">
+        {% for ev in events %}
+        <li><span class="ic {{ ev.source }}"></span>
+          <div class="when num">{{ ev.at|date('%d %b %Y, %H:%M') }} · {{ ev.source }}</div>
+          <div class="what">{{ ev.summary }}</div>
+          {% if ev.data and ev.data.next_step %}<div class="extra">Next: {{ ev.data.next_step }}{% if ev.data.deadline_or_datetime %} · <b>{{ ev.data.deadline_or_datetime }}</b>{% endif %}</div>{% endif %}
+          {% if ev.email_id and ev.email_id in emails %}
+          <details class="small"><summary>Email: {{ emails[ev.email_id].subject|truncate(60) }}</summary>
+            <div hx-get="/emails/{{ ev.email_id }}" hx-trigger="toggle from:closest details once" hx-swap="innerHTML"><span class="muted">Loading…</span></div>
+          </details>
+          {% endif %}
+          {% if ev.source == 'manual' and ev.type in ('note','interview','call') %}
+          <form class="inline" method="post" action="/events/{{ ev.id }}/delete"><button class="btn small ghost" style="padding:0 6px" title="Delete note">✕</button></form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

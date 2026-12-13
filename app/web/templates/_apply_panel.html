@@ -1,0 +1,84 @@
+{% set live = run.status in ('queued','preparing','opening','filling','submitting','needs_user','review') %}
+<div id="apply-panel" {% if live %}hx-get="/apply/{{ run.id }}/panel?v={{ stamp|default('')|urlencode }}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+<div class="apply-grid">
+  <div>
+    <section class="card apply-state st-{{ run.status }}">
+      <div class="row">
+        <span class="chip dot apply-chip">{{ APPLY_STATUS.get(run.status, run.status) }}</span>
+        {% if run.site %}<span class="chip">{{ run.site }}</span>{% endif %}
+        {% if run.step %}<span class="muted small">page {{ run.step }}</span>{% endif %}
+        {% if run.status in ('queued','preparing','opening','filling','submitting') %}<span class="spinner"></span>{% endif %}
+      </div>
+      <p class="apply-msg">{{ run.message or '' }}</p>
+      {% if run.status == 'needs_user' and run.reason == 'captcha' %}<p class="small muted">The bot does not solve CAPTCHAs. Solve it in the bot's browser window.</p>{% endif %}
+      {% if run.status == 'needs_user' and run.reason == 'login' and run.site in ('linkedin',) %}<p class="small muted">Log in to LinkedIn in the bot's window only once: the bot keeps the session in its own local browser profile.</p>{% endif %}
+      <div class="row" style="gap:8px;margin-top:6px">
+        {% if run.status == 'review' %}
+          <form method="post" action="/apply/{{ run.id }}/submit"><button class="btn primary">✓ Submit application</button></form>
+        {% endif %}
+        {% if run.status == 'needs_user' and run.phase != 'submit' %}
+          <form method="post" action="/apply/{{ run.id }}/continue"><button class="btn primary">▶ Continue</button></form>
+        {% endif %}
+        {% if run.status in ('needs_user','review') %}
+          <form method="post" action="/apply/{{ run.id }}/front"><button class="btn small" title="Bring the bot's browser tab to the front">Show browser</button></form>
+        {% endif %}
+        {% if run.status == 'needs_user' and run.phase == 'submit' %}
+          <form method="post" action="/apply/{{ run.id }}/not_sent" onsubmit="return confirm('Only if you checked the portal and mailbox: the application was NOT received?')"><button class="btn small">It was not received</button></form>
+        {% endif %}
+        {% if run.status in ('needs_user','review','drafted') %}
+          <form method="post" action="/apply/{{ run.id }}/manual_done" onsubmit="return confirm('Mark this application as sent? The job moves to Applied.')"><button class="btn small">{{ 'I sent it' if run.status == 'drafted' else 'I submitted it myself' }}</button></form>
+        {% endif %}
+        {% if run.status == 'drafted' %}<a class="btn small" href="/apply/{{ run.id }}/email.eml">Open email file</a>{% endif %}
+        {% if run.status not in ('submitted','cancelled','failed') and run.phase != 'submit' %}
+          <form method="post" action="/apply/{{ run.id }}/cancel" onsubmit="return confirm('Cancel this run and close its browser tab?')"><button class="btn small ghost danger">Cancel</button></form>
+        {% endif %}
+        {% if run.status in ('submitted',) %}<a class="btn small" href="/jobs/{{ job.id }}#apply">Open the job</a>{% endif %}
+      </div>
+      <dl class="kv small" style="margin-top:12px">
+        {% if run.start_url %}<dt>Started at</dt><dd><a href="{{ run.start_url }}" target="_blank" rel="noopener noreferrer">{{ run.start_url|truncate(60) }}</a></dd>{% endif %}
+        {% if run.current_url and run.current_url != run.start_url %}<dt>Now at</dt><dd>{{ run.current_url|truncate(60) }}</dd>{% endif %}
+        <dt>Resume</dt><dd>{% if resume %}<a href="/docs/{{ resume.id }}/pdf" target="_blank">v{{ resume.version }}</a>{% else %}—{% endif %}</dd>
+        <dt>Cover letter</dt><dd>{% if cover %}<a href="/docs/{{ cover.id }}/pdf" target="_blank">v{{ cover.version }}</a>{% else %}—{% endif %}</dd>
+        <dt>Auto-submit</dt><dd>{{ 'on for this site' if run.auto_submit else 'off — you review first' }}</dd>
+      </dl>
+    </section>
+
+    {% if rows %}
+    <section class="card">
+      <span class="label">What the bot filled in</span>
+      <table class="list apply-fields">
+        <thead><tr><th>Question</th><th>Answer</th><th class="hide-sm">From</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+        <tr class="{% if not r.filled %}open{% elif not r.confident %}unsure{% endif %}">
+          <td class="small">{% if r.required %}<b>*</b> {% endif %}{{ (r.label or '—')|truncate(140) }}{% if r.step %} <span class="muted">· p{{ r.step }}</span>{% endif %}</td>
+          <td class="small">{% if r.value is none %}<span class="warn-text">left for you{% if r.question %}: {{ r.question }}{% endif %}</span>
+              {% elif r.value is string %}{{ r.value|truncate(400) }}{% else %}{{ r.value|join(', ') }}{% endif %}
+              {% if r.error %}<div class="warn-text">not filled: {{ r.error }}</div>{% endif %}
+              {% if r.filled and not r.confident %}<div class="warn-text">unsure — check it</div>{% endif %}</td>
+          <td class="small muted hide-sm">{{ r.source or '' }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    {% if run.log %}
+    <section class="card">
+      <details><summary class="label">Log ({{ run.log|length }})</summary>
+        <ol class="small apply-log">{% for l in run.log|reverse %}<li><span class="muted num">{{ l.at[11:19] }}</span> {{ l.text }}</li>{% endfor %}</ol>
+      </details>
+    </section>
+    {% endif %}
+  </div>
+  <aside>
+    <section class="card">
+      <span class="label">Last screenshot</span>
+      {% if run.screenshot %}
+        <a href="/apply/{{ run.id }}/screenshot?t={{ run.updated_at.timestamp()|int }}" target="_blank"><img class="apply-shot" src="/apply/{{ run.id }}/screenshot?t={{ run.updated_at.timestamp()|int }}" alt="Screenshot of the application form"></a>
+      {% else %}<p class="muted small">No screenshot yet. The live form is in the bot's browser window.</p>{% endif %}
+    </section>
+  </aside>
+</div>
+</div>

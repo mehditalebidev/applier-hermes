@@ -1,0 +1,165 @@
+# Job tracker settings. Missing keys use the defaults in app/config.py.
+
+search:
+  # A posting is kept when its title contains one of these words (empty list = keep all titles).
+  # Example: tuned for a backend profile: C#/.NET, Java, cloud (AWS), platform, applied AI.
+  keywords: [backend, back-end, back end, software engineer, software developer, softwareentwickler,
+             softwareingenieur, entwickler, .net, c#, java, kotlin, platform engineer, cloud engineer,
+             site reliability, sre, devops engineer, full stack, fullstack, full-stack, api engineer,
+             infrastructure engineer, product engineer, applied ai engineer, ai engineer, ai software engineer,
+             llm engineer, genai, generative ai, ki-entwickler, ki entwickler, blazor]
+  # A posting is dropped when its title contains one of these.
+  exclude_keywords: [intern, internship, working student, werkstudent, praktikum, praktikant, ausbildung,
+                     duales studium, principal, director, vp, head of, manager, frontend, front-end,
+                     ios, android, mobile, embedded, firmware, sap, salesforce, data scientist,
+                     research scientist, sales, solutions engineer, solution engineer, support engineer,
+                     qa engineer, test engineer, game, unity, unreal, php, junior, lead, teamlead, team lead]
+  # A posting is kept when its location contains one of these (empty list = all locations).
+  # Munich area only. Add "germany" to also keep on-site jobs in other German cities.
+  locations: [munich, münchen, muenchen, garching, unterföhring, ismaning, ottobrunn, parsdorf,
+              unterschleißheim, gilching, oberpfaffenhofen, taufkirchen, aschheim, feldkirchen,
+              planegg, martinsried, grünwald, pullach, haar, freising]
+  # Also keep remote postings from other locations...
+  allow_remote: true
+  # ...but only when the remote job is open to one of these regions (or names no region).
+  remote_regions: [germany, deutschland, europe, european union, emea, eu, dach, worldwide, anywhere, global]
+
+# Bundesagentur für Arbeit job board: keyword search around a place, all employers.
+# Recruiting agencies and temp work are left out. Titles still pass the filters above.
+arbeitsagentur:
+  enabled: true
+  where: München
+  radius_km: 30
+  days: 30              # only postings published in the last N days
+  max_per_query: 100
+  queries:
+    - .NET Entwickler
+    - C# Entwickler
+    - .NET Developer
+    - C# Backend
+    - Backend Entwickler
+    - Backend Developer
+    - Java Backend
+    - Kotlin
+    - Software Engineer Backend
+    - Cloud Engineer AWS
+    - Platform Engineer
+    - AI Engineer
+    - KI Entwickler
+    - LLM Engineer
+    - Blazor Entwickler
+    - Software Engineer
+    - Softwareentwickler
+    - Software Developer
+
+# LinkedIn public job search (logged-out guest pages; no account, no login).
+# Slow on purpose (a pause between requests). LinkedIn may rate-limit (429); the run then stops
+# LinkedIn and tries again next time. Remote searches use LinkedIn's "Remote" filter.
+linkedin:
+  enabled: true
+  location: Munich, Bavaria, Germany
+  distance_miles: 25
+  remote_location: Germany
+  days: 14
+  max_per_query: 75
+  delay_seconds: 4
+  queries:
+    - .NET Developer
+    - C# Developer
+    - Backend Engineer
+    - Software Engineer
+    - AI Engineer
+    - Applied AI Engineer
+    - Platform Engineer
+    - Cloud Engineer AWS
+  remote_queries:
+    - .NET Developer
+    - Backend Engineer C#
+    - AI Engineer
+
+# Indeed Germany, through the python-jobspy library (no account). Add "glassdoor" to sites to
+# also search Glassdoor (it gives no description, so Indeed alone is the default).
+indeed:
+  enabled: true
+  sites: [indeed]
+  country: germany
+  location: München
+  distance_miles: 20
+  days: 14
+  max_per_query: 50
+  queries:
+    - .NET Entwickler
+    - C# Developer
+    - Backend Developer
+    - Software Engineer
+    - AI Engineer
+    - Platform Engineer
+    - Cloud Engineer
+
+# Arbeitnow: free API with tech jobs in Germany (newest first). The location filter keeps Munich and remote.
+arbeitnow:
+  enabled: true
+  max_pages: 5
+
+# Apply bot: fills application forms in its own browser window (data/browser-profile-hermes).
+apply:
+  headless: false           # true = no visible window (CAPTCHAs and logins then need a restart with false)
+  auto_submit: []           # sites that may submit without your review, e.g. [greenhouse, lever, ashby]
+  auto_accept_terms: false  # leave required consent for the applicant
+  create_accounts: false    # sign-in and signup always require the applicant
+  # Auto-submit needs approved documents. false: approve each job's PDF pair (Hermes: POST /jobs/{id}/approve).
+  # true: any resume + cover letter that passed the fact check with no notes and rendered counts as approved.
+  auto_approve_verified_documents: false
+  diversity_questions: decline   # decline | answer (answer uses personal.diversity in profile.yaml)
+  notify: true              # desktop notification when the bot needs you
+  max_steps: 12
+
+scoring:
+  # Score new jobs automatically with the LLM after discovery.
+  auto_score: true
+  # Move a job to "Shortlisted" automatically when its score reaches this value (1-5). 0 = off.
+  shortlist_threshold: 3.5
+
+tracking:
+  # Move "Applied" / "Acknowledged" jobs to "Ghosted" after this many days with no activity.
+  ghosted_after_days: 30
+
+llm:
+  # hermes: use the providers and logins of the installed Hermes (no API key here).
+  # openai: any OpenAI-compatible Chat Completions endpoint (local Ollama/vLLM, OpenRouter, hermes proxy ...).
+  backend: hermes
+  provider: anthropic   # hermes only: e.g. anthropic, xai-oauth, openrouter, nous, openai-codex; "" = Hermes main model
+  base_url: ""          # openai only: API root, e.g. http://localhost:11434/v1 (key in env JT_LLM_API_KEY)
+  fast_model: claude-sonnet-5-5   # scoring, fact checks, mail classification. "" = provider default (required for openai)
+  smart_model: ""       # tailoring, form answers, imports. "" = fast_model
+  reasoning_effort: medium   # low | medium | high | xhigh | max; "" = provider default
+  hermes_python: ""     # "" = found from $HERMES_HOME/installs/*/facts.json
+  timeout_seconds: 240
+  # Any key can be overridden with an environment variable JT_LLM_<UPPERCASE_KEY>, e.g. JT_LLM_PROVIDER=xai-oauth.
+
+gmail:
+  initial_days: 60      # how far back the first sync reads
+  poll_minutes: 10
+
+discovery:
+  poll_hours: 6
+  # Supplementary places to review in a browser. These are NOT automatic collectors.
+  review_sources:
+    - id: hiringcafe
+      name: HiringCafe
+      url: https://hiringcafe.com/
+      focus: Munich area and remote roles explicitly open to Germany or Europe
+      queries: [.NET Developer, C# Backend, Backend Engineer, Java Backend, Platform Engineer, AI Engineer, Applied AI Engineer]
+      notes: >-
+        Useful for employer-direct tech listings and detailed skills/experience filters.
+        Set the location explicitly; public category pages may default to the United States.
+        Verify the role is still open on the employer's website and import that original link.
+        Direct HTTP access was blocked during evaluation, searchState-filtered URLs are robots-excluded,
+        and no supported public search API was verified. Browser review only; no automated feed.
+
+server:
+  host: 127.0.0.1
+  port: 8766
+  # true: also reachable from phones/laptops on the home Wi-Fi (private addresses only).
+  # They open the key link once (print it with: .venv/bin/jt lan-link). Restart after changing.
+  lan_access: true

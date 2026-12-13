@@ -1,0 +1,6 @@
+<div class="small" style="margin:6px 0">
+  <b>{{ e.from_name or e.from_addr }}</b> &lt;{{ e.from_addr }}&gt; · <span class="num">{{ e.date|date('%d %b %Y, %H:%M') }}</span>
+  {% if e.category %}· <span class="chip">{{ e.category.replace('_',' ') }}</span>{% endif %}
+  <a href="https://mail.google.com/mail/u/0/#all/{{ e.thread_id }}" target="_blank" rel="noopener noreferrer">Open in Gmail ↗</a>
+</div>
+<div class="email-body">{{ e.body_text or e.snippet }}</div>

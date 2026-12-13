@@ -1,0 +1,16 @@
+<div class="runs">
+  <form class="inline" method="post" action="/actions/discover">
+    <button class="chip" type="submit" style="border:0;cursor:pointer" title="{% if run_discover.at %}Last job search {{ run_discover.at[:16]|replace('T',' ') }} UTC: {{ run_discover.message }}{% else %}Search watched company boards now{% endif %}{% if run_discover.errors %} — errors: {{ run_discover.errors|join('; ') }}{% endif %}">
+      {% if run_discover.running %}<span class="spinner"></span> Searching…{% else %}↻ Find jobs{% if run_discover.message %} · <span class="muted">{{ run_discover.message.split(',')[0] }}</span>{% endif %}{% endif %}
+    </button>
+  </form>
+  {% if gmail_connected %}
+  <form class="inline" method="post" action="/actions/gmail">
+    <button class="chip" type="submit" style="border:0;cursor:pointer" title="{% if run_gmail.at %}Last Gmail sync {{ run_gmail.at[:16]|replace('T',' ') }} UTC: {{ run_gmail.message }}{% endif %}{% if run_gmail.errors %} — errors: {{ run_gmail.errors|join('; ') }}{% endif %}">
+      {% if run_gmail.running %}<span class="spinner"></span> Reading Gmail…{% else %}✉ Gmail{% if run_gmail.errors %} <span style="color:var(--stamp)">!</span>{% endif %}{% endif %}
+    </button>
+  </form>
+  {% else %}
+  <a class="chip" href="/profile#gmail" title="Gmail is not connected">✉ Gmail off</a>
+  {% endif %}
+</div>

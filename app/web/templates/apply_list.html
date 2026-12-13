@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Apply bot{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="label">Automation</span><h1>Apply bot</h1></div>
+</div>
+<p class="muted small">Start the bot from a job page (“🤖 Apply with the bot”). It opens the form in its own browser window, fills it from your profile, the answers bank and the tailored PDFs, and waits for your review. Auto-submit: {% if settings.auto_submit %}<b>on</b> for {{ settings.auto_submit|join(', ') }}{% else %}<b>off</b> (you always review){% endif %} — change it in <code>config/settings.yaml</code> → <code>apply</code>.</p>
+<section class="card" style="padding:4px 6px">
+{% if rows %}
+<table class="list">
+  <thead><tr><th>Job</th><th>Status</th><th class="hide-sm">Site</th><th class="hide-sm">Updated</th></tr></thead>
+  <tbody>
+  {% for run, job, comp in rows %}
+  <tr>
+    <td><a class="title" href="/apply/{{ run.id }}">{{ job.title }}</a><div class="sub">{{ comp.name if comp else '' }} · {{ (run.message or '')|truncate(90) }}</div></td>
+    <td><span class="chip dot apply-chip st-{{ run.status }}">{{ APPLY_STATUS.get(run.status, run.status) }}</span></td>
+    <td class="hide-sm small">{{ run.site or '—' }}</td>
+    <td class="hide-sm small num">{{ run.updated_at|ago }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted" style="padding:12px">No runs yet.</p>{% endif %}
+</section>
+
+<section class="card">
+  <span class="label">Portal sign-in</span>
+  <p class="muted small">If a site requires an account, sign in yourself in the tracker’s browser. The worker does not create accounts or handle passwords.</p>
+</section>
+{% endblock %}

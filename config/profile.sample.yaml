@@ -1,0 +1,84 @@
+# MASTER PROFILE (facts bank) — SAMPLE.
+# Copy to config/profile.yaml (git-ignored) or run:  uv run jt import-profile resume.tex cover.tex
+#
+# Rules:
+# - Every fact the tailor may use lives here. The tailor can only rephrase, select and reorder.
+# - Every bullet has a stable `id`. Tailored lines point back to these ids, and the verifier checks them.
+# - Put MORE here than fits on one page. The tailor picks the best facts for each job.
+# - Company names, titles and dates are copied from here as-is; the LLM cannot change them.
+
+personal:
+  name: Alex Example
+  headline: Software Engineer
+  email: alex@example.com
+  phone: "+49 170 0000000"
+  location: Munich, Germany
+  links:
+    - { label: GitHub, url: "https://github.com/alex-example" }
+    - { label: LinkedIn, url: "https://www.linkedin.com/in/alex-example" }
+
+summary: >-
+  Backend-focused software engineer with 5 years of experience building Python and Go services,
+  data pipelines and internal tools.
+
+experience:
+  - id: exp_acme
+    company: Acme GmbH
+    title: Senior Software Engineer
+    location: Munich
+    start: 2022-03
+    end: present
+    bullets:
+      - { id: exp_acme_1, text: "Built a Python/FastAPI order service that handles 2,000 requests per second.", tags: [python, fastapi, backend] }
+      - { id: exp_acme_2, text: "Cut cloud costs by 30% by moving batch jobs from EC2 to spot-based Kubernetes jobs.", tags: [kubernetes, aws, cost] }
+      - { id: exp_acme_3, text: "Mentored 3 junior engineers and ran the team's code review guidelines.", tags: [leadership] }
+  - id: exp_beta
+    company: Beta Startup
+    title: Software Engineer
+    location: Berlin
+    start: 2019-09
+    end: 2022-02
+    bullets:
+      - { id: exp_beta_1, text: "Wrote ETL pipelines in Airflow that load 50 GB per day into BigQuery.", tags: [data, airflow, gcp] }
+      - { id: exp_beta_2, text: "Built a React admin dashboard used by 40 support staff.", tags: [react, frontend] }
+
+projects:
+  - id: proj_tracker
+    name: Job Tracker
+    url: "https://github.com/alex-example/job-tracker"
+    bullets:
+      - { id: proj_tracker_1, text: "Local web app that finds jobs, tailors CVs with an LLM and tracks applications from Gmail.", tags: [python, llm] }
+
+education:
+  - id: edu_tum
+    school: Technical University of Munich
+    degree: M.Sc. Informatics
+    start: 2017-10
+    end: 2019-08
+    details: "Thesis on distributed stream processing."
+
+skills:
+  Languages: [Python, Go, TypeScript, SQL]
+  Frameworks: [FastAPI, Django, React]
+  Infrastructure: [AWS, GCP, Kubernetes, Docker, Terraform]
+  Data: [PostgreSQL, BigQuery, Airflow, Kafka]
+
+spoken_languages:
+  - { language: English, level: fluent }
+  - { language: German, level: B2 }
+
+certifications: []
+
+cover_letter:
+  # Your usual cover letter text. The tailor keeps your voice and only uses facts from this file.
+  base_text: >-
+    I am a backend engineer who enjoys turning messy business processes into reliable services.
+  sign_off: Best regards
+
+# Answers bank: values you often type into application forms. Copied into each application record.
+answers:
+  salary_expectation: "75,000 EUR"
+  notice_period: "3 months"
+  work_authorization: "EU citizen"
+  willing_to_relocate: "No"
+  earliest_start: "2027-03-01"

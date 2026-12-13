@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Acme careers – Backend Engineer</title>
+<style>
+ body{font-family:sans-serif;max-width:760px;margin:30px auto} .q{margin:14px 0} label{display:block}
+ .combo{position:relative;border:1px solid #999;padding:6px;min-height:20px;cursor:pointer}
+ .menu{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #999;z-index:5}
+ .menu div{padding:4px} .yn button.on{background:#333;color:#fff} .err{color:red}
+</style></head><body>
+<h1>Backend Engineer (m/w/d)</h1>
+<div id="intro"><p>We build logistics software in Munich.</p><a href="#" id="applybtn" role="button">Apply now</a></div>
+<form id="f" style="display:none" onsubmit="return false">
+ <section id="p1">
+  <div class="q"><label for="fn">First name*</label><input id="fn" name="first_name" required></div>
+  <div class="q"><label for="ln">Last name*</label><input id="ln" name="last_name" required></div>
+  <div class="q"><label for="em">Email*</label><input id="em" type="email" required></div>
+  <div class="q"><label for="ph">Phone</label><input id="ph" type="tel"></div>
+  <div class="q"><label for="ct">Country*</label><select id="ct" required><option value="">Select…</option><option value="de">Germany</option><option value="at">Austria</option><option value="us">United States</option></select></div>
+  <div class="q"><div class="label">Resume/CV*</div><label for="cv">Attach</label><input id="cv" type="file" required accept=".pdf"></div>
+  <div class="q"><div class="label">Cover letter</div><label for="cl">Attach</label><input id="cl" type="file" accept=".pdf"></div>
+  <div class="q"><span id="lvl-l">How many years of professional backend experience do you have?*</span>
+    <div class="combo" role="combobox" tabindex="0" aria-labelledby="lvl-l" aria-required="true" id="lvl"><span class="v">Select...</span></div></div>
+  <fieldset class="q"><legend>Which work model do you prefer?</legend>
+    <label><input type="radio" name="wm" value="remote"> Remote</label>
+    <label><input type="radio" name="wm" value="hybrid"> Hybrid</label>
+    <label><input type="radio" name="wm" value="office"> Office</label></fieldset>
+  <div class="q"><p>Do you need visa sponsorship to work in Germany?</p><div class="yn"><button type="button">Yes</button><button type="button">No</button></div></div>
+  <div class="q"><label for="why">Why do you want to work at Acme?*</label><textarea id="why" required></textarea></div>
+  <div class="q"><label for="gender">Gender (voluntary)</label><select id="gender"><option value="">Select…</option><option>Male</option><option>Female</option><option>Non-binary</option><option>I prefer not to answer</option></select></div>
+  <div class="q"><label><input type="checkbox" id="privacy" required> I have read the privacy policy and agree to the processing of my data.*</label></div>
+  <div class="q"><label><input type="checkbox" id="pool"> Keep me in the talent pool and send me newsletters.</label></div>
+  <p class="err" id="e1"></p>
+  <button type="button" id="next">Next</button>
+ </section>
+ <section id="p2" style="display:none">
+  <div class="q"><label for="sal">Expected yearly gross salary (EUR)*</label><input id="sal" type="number" required></div>
+  <div class="q"><label for="np">Notice period*</label><input id="np" required></div>
+  <div class="q"><label for="dl">Do you hold a valid category C truck driving licence? Give the licence number.*</label><input id="dl" required></div>
+  <button type="submit" id="submit">Submit application</button>
+ </section>
+</form>
+<div id="done" style="display:none"><h2>Thank you for applying!</h2><p>We have received your application.</p></div>
+<script>
+ if (location.search.includes('nolicence')) { const d = document.getElementById('dl'); d.closest('.q').remove(); }
+ document.getElementById('applybtn').onclick = e => { e.preventDefault(); intro.style.display='none'; f.style.display='block'; };
+ const combo = document.getElementById('lvl');
+ combo.onclick = () => {
+   if (combo.querySelector('.menu')) return;
+   const m = document.createElement('div'); m.className = 'menu'; m.setAttribute('role','listbox');
+   for (const o of ['0-2 years','3-4 years','5-7 years','8+ years']) {
+     const d = document.createElement('div'); d.setAttribute('role','option'); d.textContent = o;
+     d.onclick = ev => { ev.stopPropagation(); combo.querySelector('.v').textContent = o; combo.dataset.val = o; m.remove(); };
+     m.appendChild(d);
+   }
+   combo.appendChild(m);
+ };
+ document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.menu').forEach(m => m.remove()); });
+ document.querySelectorAll('.yn button').forEach(b => b.onclick = () => { document.querySelectorAll('.yn button').forEach(x => x.classList.remove('on')); b.classList.add('on'); b.setAttribute('aria-pressed','true'); });
+ document.getElementById('next').onclick = () => {
+   const miss = ['fn','ln','em','ct','why'].filter(i => !document.getElementById(i).value);
+   if (!cv.files.length) miss.push('cv');
+   if (!combo.dataset.val) miss.push('years');
+   if (!privacy.checked) miss.push('privacy');
+   if (miss.length) { e1.textContent = 'Missing: ' + miss.join(', '); return; }
+   p1.style.display = 'none'; p2.style.display = 'block'; window.page1 = {fn: fn.value, ln: ln.value, em: em.value, ct: ct.value, years: combo.dataset.val, wm: (document.querySelector('[name=wm]:checked')||{}).value, visa: (document.querySelector('.yn .on')||{}).textContent, why: why.value, gender: gender.value, pool: pool.checked, cv: cv.files[0].name, cl: cl.files.length ? cl.files[0].name : ''};
+ };
+ document.getElementById('submit').onclick = () => {
+   const dlv = document.getElementById('dl'); if (!sal.value || !np.value || (dlv && !dlv.value)) return;
+   window.submitted = {...window.page1, sal: sal.value, np: np.value};
+   f.style.display = 'none'; done.style.display = 'block';
+ };
+</script></body></html>

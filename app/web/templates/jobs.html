@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status as status_chip, score %}
+{% block title %}Jobs{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="label">Jobs</span><h1>{% if status == 'inbox' %}To review{% elif status == 'active' %}Active applications{% elif status == 'all' %}All jobs{% else %}{{ status|label }}{% endif %}</h1></div>
+  <div class="spacer"></div>
+  <div class="seg" role="tablist">
+    {% for key, label in [('inbox','To review'),('active','Active'),('applied','Applied'),('interview','Interview'),('rejected','Rejected'),('dismissed','Dismissed'),('all','All')] %}
+    <a role="tab" aria-selected="{{ 'true' if status == key else 'false' }}" href="/jobs?status={{ key }}&sort={{ sort|urlencode }}&source={{ source|urlencode }}&company={{ company or 0 }}&q={{ q|urlencode }}">{{ label }}
+      {% if key == 'inbox' %}<span class="badge quiet">{{ counts.get('discovered',0) + counts.get('shortlisted',0) }}</span>{% elif key not in ('active','all') %}<span class="badge quiet">{{ counts.get(key,0) }}</span>{% endif %}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<form class="filters" method="get">
+  <input type="hidden" name="status" value="{{ status }}">
+  {% if company %}<input type="hidden" name="company" value="{{ company }}">{% endif %}
+  <input type="search" name="q" value="{{ q }}" placeholder="Search title, company, location  ( / )">
+  <select name="sort" onchange="this.form.submit()">
+    {% for key, label in [('score','Best fit'),('new','Newest found'),('posted','Newest posted'),('activity','Recent activity')] %}
+    <option value="{{ key }}" {% if sort == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <select name="source" onchange="this.form.submit()" aria-label="Source">
+    <option value="">All sources</option>
+    {% for key, n in sources %}<option value="{{ key }}" {% if source == key %}selected{% endif %}>{{ source_labels.get(key, key) }} ({{ n }})</option>{% endfor %}
+  </select>
+  <button class="btn small" type="submit">Filter</button>
+  <span class="muted small">{{ rows|length }} jobs</span>
+</form>
+
+<div class="card" style="padding:4px 6px">
+{% if rows %}
+<table class="list">
+  <thead><tr><th style="width:46px">Fit</th><th>Role</th><th class="hide-sm">Location</th><th class="hide-sm">Posted</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for job, comp in rows %}
+  <tr>
+    <td>{{ score(job.score) }}</td>
+    <td>
+      <a class="title" href="/jobs/{{ job.id }}">{{ job.title }}</a>
+      <div class="sub">{{ comp.name if comp else '—' }} · <span class="muted">{{ source_labels.get(job.source, job.source) }}</span>{% if job.score_summary %}<span class="hide-sm"> · {{ job.score_summary|truncate(120) }}</span>{% endif %}</div>
+    </td>
+    <td class="hide-sm small">{{ job.location or '—' }}{% if job.remote %} <span class="chip">remote</span>{% endif %}</td>
+    <td class="hide-sm small num" title="Found {{ job.first_seen_at|date }}">{{ job.posted_at|ago if job.posted_at else ('found ' ~ (job.first_seen_at|ago)) }}</td>
+    <td>{{ status_chip(job.status) }}{% if job.task_state %} <span class="chip" title="{{ job.task_state }}">{% if job.task_state.startswith('error') %}⚠{% else %}<span class="spinner"></span>{% endif %}</span>{% endif %}</td>
+    <td class="actions-cell">
+      {% if job.status == 'discovered' %}
+      <form class="inline" method="post" action="/jobs/{{ job.id }}/status"><input type="hidden" name="status" value="shortlisted"><button class="btn small" title="Shortlist">★</button></form>
+      {% endif %}
+      {% if job.status in ('discovered','shortlisted') %}
+      <form class="inline" method="post" action="/jobs/{{ job.id }}/tailor"><button class="btn small" title="Tailor resume and cover letter">Tailor</button></form>
+      <form class="inline" method="post" action="/jobs/{{ job.id }}/status"><input type="hidden" name="status" value="dismissed"><button class="btn small ghost" title="Dismiss">✕</button></form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty">
+  <svg viewBox="0 0 80 80" aria-hidden="true"><rect x="14" y="22" width="52" height="38" rx="6" fill="#ebe4d6"/><path d="M30 22v-4a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v4" fill="none" stroke="#8b8f9b" stroke-width="3"/><circle cx="54" cy="54" r="10" fill="#fffdf8" stroke="#2f6b9a" stroke-width="3"/><path d="M61 61l7 7" stroke="#2f6b9a" stroke-width="3" stroke-linecap="round"/></svg>
+  No jobs here. Press <b>Find jobs</b> at the top, add companies on the <a href="/companies">Companies</a> page, or <a href="/add">add a job by hand</a>.
+</div>
+{% endif %}
+</div>
+{% endblock %}

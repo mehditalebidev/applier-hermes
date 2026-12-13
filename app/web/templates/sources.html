@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Job sources{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="label">Discovery</span><h1>Where we look for jobs</h1></div></div>
+<section class="card">
+  <h2>Automatic sources</h2>
+  <p class="muted small">The <b>Find jobs</b> button searches enabled collectors and the company boards on your <a href="/companies">watchlist</a>. Background scheduling is separate.</p>
+  {% for source in automatic %}
+  <p class="row"><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.name }} ↗</a>
+    <span class="chip">{{ 'Enabled' if source.enabled else 'Disabled' }} · automatic collector</span></p>
+  {% endfor %}
+</section>
+<h2>Supplementary sources</h2>
+<p class="muted small">These are useful places to review in a browser, but are <b>not included in Find jobs</b>. Adding a source here does not enable scraping or upload your profile.</p>
+<div class="grid cols-2">
+{% for source in review %}
+<section class="card" id="source-{{ source.id }}">
+  <div class="row"><h2>{{ source.name }}</h2><span class="chip">Browser review</span></div>
+  {% if source.focus %}<p><b>Focus:</b> {{ source.focus }}</p>{% endif %}
+  {% if source.queries %}<p class="small muted">Search terms to use on the site:</p>
+  <div class="chips">{% for q in source.queries %}<span class="chip">{{ q }}</span>{% endfor %}</div>{% endif %}
+  {% if source.notes %}<p class="small muted">{{ source.notes }}</p>{% endif %}
+  <div class="row"><a class="btn primary" href="{{ source.url }}" target="_blank" rel="noopener noreferrer">Open {{ source.name }} ↗</a>
+    <a class="btn" href="/add">Import an employer posting</a></div>
+</section>
+{% else %}<p class="muted">No supplementary sources configured.</p>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="label">Facts bank</span><h1>Profile</h1></div></div>
+{% if is_sample_profile %}
+<div class="banner warn" style="display:block">
+  <b>This is the sample profile.</b> Import your own LaTeX resume and cover letter:
+  <pre class="mono small" style="margin:8px 0 0">uv run jt import-profile path/to/resume.tex path/to/cover_letter.tex
+uv run jt import-template resume path/to/resume.tex          # optional: keep your own layout
+uv run jt import-template cover_letter path/to/cover_letter.tex</pre>
+  Then check <span class="mono">config/profile.yaml</span> and add more facts than fit on one page.
+</div>
+{% endif %}
+<div class="grid main-side">
+  <div>
+    <section class="card">
+      <span class="label">{{ p.personal.name if p.personal }} · {{ p.personal.headline if p.personal }}</span>
+      <p>{{ p.summary }}</p>
+      <p class="small muted">File: <span class="mono">{{ path }}</span>. Edit it in your editor; changes apply to the next tailoring.</p>
+    </section>
+    {% for section in ['experience', 'projects'] %}
+    {% for e in p.get(section) or [] %}
+    <section class="card">
+      <div class="row"><b>{{ e.title or e.name }}</b>{% if e.company %} · {{ e.company }}{% endif %}<span style="flex:1"></span><span class="muted small num">{{ e.start }} – {{ e.end }}</span></div>
+      <ul class="notes-list">{% for b in e.bullets or [] %}<li>{{ b.text }} <span class="muted mono" style="font-size:11px">{{ b.id }}</span></li>{% endfor %}</ul>
+    </section>
+    {% endfor %}
+    {% endfor %}
+  </div>
+  <aside>
+    <section class="card">
+      <span class="label">Skills</span>
+      {% for cat, items in skills.items() %}<p class="small" style="margin:0 0 6px"><b>{{ cat }}:</b> {{ items|join(', ') }}</p>{% endfor %}
+    </section>
+    <section class="card">
+      <span class="label">Form answers bank</span>
+      <dl class="kv">{% for k, v in (p.answers or {}).items() %}<dt>{{ k.replace('_',' ') }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>
+    </section>
+    <section class="card" id="gmail">
+      <span class="label">Gmail</span>
+      {% if gmail_connected %}
+      <p class="small">Connected (read-only). The tracker checks new mail every few minutes.<br>Last sync: {{ run_gmail.message or '—' }}</p>
+      {% else %}
+      <p class="small">Not connected. Steps:</p>
+      <ol class="small" style="padding-left:1.2em">
+        <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud Console</a> and make a project (e.g. "job-tracker").</li>
+        <li>Enable the <b>Gmail API</b> (APIs &amp; Services → Library).</li>
+        <li>Google Auth Platform → Branding: app name, your email. Audience: <b>External</b>, status <b>Testing</b>, add your own address as a test user.</li>
+        <li>Data access: add the scope <span class="mono">gmail.readonly</span>.</li>
+        <li>Clients → Create client → <b>Desktop app</b>. Download the JSON.</li>
+        <li>Save it as <span class="mono">data/client_secret.json</span> in the project folder.</li>
+        <li>Run <span class="mono">uv run jt gmail-auth</span> and allow access in the browser.</li>
+      </ol>
+      {% endif %}
+    </section>
+    <section class="card">
+      <span class="label">Settings</span>
+      <p class="small">Search keywords, locations, score threshold and timings: <span class="mono">{{ settings_path }}</span></p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

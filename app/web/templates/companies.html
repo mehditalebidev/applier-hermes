@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Companies{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="label">Watchlist</span><h1>Companies</h1></div></div>
+<div class="grid main-side">
+  <section class="card" style="padding:4px 6px">
+    <table class="list">
+      <thead><tr><th>Company</th><th>Job board</th><th class="hide-sm">Email domain</th><th class="hide-sm">Last check</th><th>Jobs</th><th></th></tr></thead>
+      <tbody>
+      {% for c in rows %}
+      <tr {% if not c.watch %}style="opacity:.55"{% endif %}>
+        <td><a class="title" href="/jobs?status=all&company={{ c.id }}">{{ c.name }}</a></td>
+        <td class="small">{% if c.ats != 'none' %}<span class="chip">{{ c.ats }}</span> <span class="mono">{{ c.ats_slug }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="hide-sm small mono">{{ c.domain or '—' }}</td>
+        <td class="hide-sm small">{{ c.last_fetched_at|ago if c.last_fetched_at else '—' }}</td>
+        <td class="num">{{ counts.get(c.id, 0) }}</td>
+        <td class="actions-cell">{% if c.ats != 'none' %}<form class="inline" method="post" action="/companies/{{ c.id }}/toggle"><button class="btn small">{{ 'Watching' if c.watch else 'Paused' }}</button></form>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <aside>
+    <form class="card" method="post" action="/companies">
+      <span class="label">Watch a company</span>
+      <label class="field"><span>Name</span><input type="text" name="name" required></label>
+      <label class="field"><span>Job board</span><select name="ats"><option value="greenhouse">Greenhouse</option><option value="lever">Lever</option><option value="ashby">Ashby</option><option value="workday">Workday (tenant.wdN/Site)</option><option value="none">None (email matching only)</option></select></label>
+      <label class="field"><span>Board slug</span><input type="text" name="slug" placeholder="e.g. anthropic"></label>
+      <label class="field"><span>Email domain</span><input type="text" name="domain" placeholder="e.g. anthropic.com"></label>
+      <button class="btn primary">Add</button>
+      <p class="small muted" style="margin-top:12px">Find the slug: open one of the company's job ads and look at the URL.<br>
+        <span class="mono">job-boards.greenhouse.io/<b>slug</b>/…</span><br>
+        <span class="mono">jobs.lever.co/<b>slug</b>/…</span><br>
+        <span class="mono">jobs.ashbyhq.com/<b>slug</b>/…</span><br>
+        The list is also saved in <span class="mono">config/companies.yaml</span>.</p>
+    </form>
+  </aside>
+</div>
+{% endblock %}

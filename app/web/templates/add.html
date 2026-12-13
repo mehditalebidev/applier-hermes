@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Add job{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="label">New</span><h1>Add a job</h1></div></div>
+{% if error %}<div class="banner err">{{ error }}</div>{% endif %}
+<div class="grid cols-2">
+  <form class="card" method="post" action="/add">
+    <span class="label">From a link</span>
+    <p class="small muted">Greenhouse, Lever and Ashby links use their public API. Other company career pages are read once and the LLM extracts the posting.
+      LinkedIn, Indeed, Glassdoor and XING do not allow automated access: paste the text on the right instead.</p>
+    <label class="field"><span>Job URL</span><input type="url" name="url" value="{{ url }}" placeholder="https://job-boards.greenhouse.io/company/jobs/123" required></label>
+    <label class="field"><span>Company (optional)</span><input type="text" name="company" value="{{ company }}"></label>
+    <label class="field"><span>Put it in</span><select name="status"><option value="shortlisted">Shortlisted</option><option value="discovered">To review</option><option value="applied">Applied (already)</option></select></label>
+    <button class="btn primary" data-busy="Reading the posting…">Add job</button>
+  </form>
+  <form class="card" method="post" action="/add">
+    <span class="label">From pasted text</span>
+    <p class="small muted">Copy the whole job page (Ctrl+A, Ctrl+C) and paste it here. The LLM finds the title, company, location and description.</p>
+    <label class="field"><span>Job text</span><textarea class="prose" name="text" rows="12" required>{{ text }}</textarea></label>
+    <div class="grid cols-2">
+      <label class="field"><span>URL (optional)</span><input type="url" name="url" value="{{ url }}"></label>
+      <label class="field"><span>Company (optional)</span><input type="text" name="company" value="{{ company }}"></label>
+    </div>
+    <label class="field"><span>Put it in</span><select name="status"><option value="shortlisted">Shortlisted</option><option value="discovered">To review</option><option value="applied">Applied (already)</option></select></label>
+    <button class="btn primary" data-busy="Extracting…">Add job</button>
+  </form>
+</div>
+{% endblock %}

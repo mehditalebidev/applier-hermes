@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# Personal data: database, Gmail tokens, generated documents, real profile
+data/
+config/profile.yaml
+config/templates/*.local.tex.j2
+config/photo.*
+resume/
+.work/
+data/lan-access.key
+.env
+.env.*

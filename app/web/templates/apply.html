@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Apply · {{ job.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="label">Apply bot · run #{{ run.id }}</span>
+    <h1><a href="/jobs/{{ job.id }}">{{ job.title }}</a></h1>
+    <div class="muted">{{ company.name if company else '' }}{% if job.location %} · {{ job.location }}{% endif %}</div></div>
+</div>
+{% include "_apply_panel.html" %}
+{% endblock %}

@@ -1,0 +1,5 @@
+<div class="banner info"><span class="spinner"></span>
+  {% if job.task_state == 'tailoring' %}Tailoring the resume and cover letter, then checking every fact. This takes about one minute.
+  {% elif job.task_state == 'scoring' %}Scoring the fit with the LLM…
+  {% else %}{{ job.task_state }}…{% endif %}
+  The page reloads when it is done.</div>

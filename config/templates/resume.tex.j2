@@ -1,0 +1,78 @@
+((= Default resume template. Jinja delimiters are changed for LaTeX:
+     triple parentheses for values, paren-star for blocks, paren-equals for comments.
+     All values are LaTeX-escaped automatically. A file resume.local.tex.j2 overrides this one. =))
+\documentclass[10.5pt,a4paper]{article}
+\usepackage[margin=1.6cm]{geometry}
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+\else
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\fi
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\definecolor{accent}{HTML}{1F4E79}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\titleformat{\section}{\large\bfseries\color{accent}}{}{0em}{}[\vspace{-0.6em}\rule{\linewidth}{0.4pt}]
+\titlespacing*{\section}{0pt}{0.9em}{0.5em}
+\setlist[itemize]{leftmargin=1.2em, itemsep=0.1em, topsep=0.2em}
+
+\begin{document}
+
+{\LARGE\bfseries ((( p.name )))}\\[0.2em]
+((* if headline *))((( headline )))\\[0.2em]((* endif *))
+\small ((( p.location )))
+((* if p.email *)) \,|\, \href{mailto:((( p.email )))}{((( p.email )))}((* endif *))
+((* if p.phone *)) \,|\, ((( p.phone )))((* endif *))
+((* for l in p.links or [] *)) \,|\, \href{((( l.url | url )))}{((( l.label )))}((* endfor *))
+\normalsize
+
+((* if summary *))
+\section*{Summary}
+((( summary )))
+((* endif *))
+
+((* if experience *))
+\section*{Experience}
+((* for e in experience *))
+\textbf{((( e.title )))} --- ((( e.company )))((* if e.location *)), ((( e.location )))((* endif *)) \hfill ((( e.start ))) -- ((( e.end )))
+\begin{itemize}
+((* for b in e.bullets *))  \item ((( b.text )))
+((* endfor *))\end{itemize}
+((* endfor *))
+((* endif *))
+
+((* if projects *))
+\section*{Projects}
+((* for pr in projects *))
+\textbf{((( pr.name )))}((* if pr.url *)) --- \href{((( pr.url | url )))}{((( pr.url )))}((* endif *))
+\begin{itemize}
+((* for b in pr.bullets *))  \item ((( b.text )))
+((* endfor *))\end{itemize}
+((* endfor *))
+((* endif *))
+
+((* if skills *))
+\section*{Skills}
+((* for s in skills *))\textbf{((( s.category ))):} ((( s['items'] | join(', ') )))\\
+((* endfor *))
+((* endif *))
+
+((* if education *))
+\section*{Education}
+((* for ed in education *))
+\textbf{((( ed.degree )))} --- ((( ed.school ))) \hfill ((( ed.start ))) -- ((( ed.end )))((* if ed.details *))\\ ((( ed.details )))((* endif *))\\[0.3em]
+((* endfor *))
+((* endif *))
+
+((* if spoken_languages *))
+\section*{Languages}
+((* for l in spoken_languages *))((( l.language )))((* if l.level *)) ((( '(' ~ l.level ~ ')' )))((* endif *))((* if not loop.last *)), ((* endif *))((* endfor *))
+((* endif *))
+
+\end{document}

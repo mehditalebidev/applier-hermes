@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Emails{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="label">Gmail</span><h1>Emails</h1></div>
+  <div class="spacer"></div>
+  <div class="seg">
+    {% for key, label in [('unmatched','Needs a job'),('matched','Linked'),('ignored','Ignored')] %}
+    <a aria-selected="{{ 'true' if view == key else 'false' }}" href="/emails?view={{ key }}">{{ label }}</a>{% endfor %}
+  </div>
+</div>
+{% if not gmail_connected %}
+<div class="banner warn">Gmail is not connected. See <a href="/profile#gmail">Profile → Gmail</a> for the setup steps.</div>
+{% endif %}
+{% if view == 'unmatched' %}<p class="muted small">These emails look like job-search mail, but the tracker could not tell which job they belong to. Link each one, or create a job from it.</p>{% endif %}
+
+{% for e in rows %}
+<section class="card">
+  <div class="row">
+    <span class="chip">{{ (e.category or 'unknown').replace('_',' ') }}</span>
+    <b style="flex:1;min-width:200px">{{ e.subject }}</b>
+    <span class="muted small num">{{ e.date|date('%d %b %Y, %H:%M') }}</span>
+  </div>
+  <div class="small muted" style="margin:4px 0 8px">{{ e.from_name or '' }} &lt;{{ e.from_addr }}&gt;
+    {% if e.classification and e.classification.company %} · about <b>{{ e.classification.company }}</b>{% if e.classification.role_title %} — {{ e.classification.role_title }}{% endif %}{% endif %}</div>
+  {% if e.classification and e.classification.summary %}<p style="margin:0 0 8px">{{ e.classification.summary }}</p>{% endif %}
+  <details class="small"><summary>Show email</summary><div hx-get="/emails/{{ e.id }}" hx-trigger="toggle from:closest details once"><span class="muted">Loading…</span></div></details>
+  {% if view == 'matched' and e.job_id in linked %}
+    <p class="small" style="margin:8px 0 0">Linked to <a href="/jobs/{{ e.job_id }}">{{ linked[e.job_id][0].title }}</a>{% if linked[e.job_id][1] %} · {{ linked[e.job_id][1].name }}{% endif %} <span class="muted">({{ e.match_method }})</span></p>
+  {% else %}
+  <div class="row" style="margin-top:10px">
+    <form class="row" method="post" action="/emails/{{ e.id }}/link" style="flex:1;flex-wrap:nowrap">
+      <select name="job_id" required>
+        <option value="">Link to job…</option>
+        {% for j, c in jobs %}<option value="{{ j.id }}">{{ c.name if c else '?' }} — {{ j.title }} ({{ j.status|label }})</option>{% endfor %}
+      </select>
+      <button class="btn small primary">Link</button>
+    </form>
+    <form class="inline" method="post" action="/emails/{{ e.id }}/create-job"><button class="btn small">New job from email</button></form>
+    {% if not e.ignored %}<form class="inline" method="post" action="/emails/{{ e.id }}/ignore"><button class="btn small ghost">Ignore</button></form>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% else %}
+<div class="card empty">
+  <svg viewBox="0 0 80 80" aria-hidden="true"><rect x="12" y="20" width="56" height="40" rx="6" fill="#ebe4d6"/><path d="M14 24l26 20 26-20" fill="none" stroke="#c0432c" stroke-width="3" stroke-linejoin="round"/></svg>
+  No emails here.
+</div>
+{% endfor %}
+{% endblock %}

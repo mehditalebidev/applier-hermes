@@ -1,0 +1,60 @@
+# Watchlist: companies whose public job boards are checked every few hours.
+#
+# ats:  greenhouse | lever | ashby | workday | amazon | apple | google | none
+# slug: the board name in the URL:
+#   greenhouse → job-boards.greenhouse.io/<slug>      (or boards.greenhouse.io/<slug>)
+#   lever      → jobs.lever.co/<slug>
+#   ashby      → jobs.ashbyhq.com/<slug>
+#   workday    → <tenant>.<wdN>/<site> from https://<tenant>.<wdN>.myworkdayjobs.com/<site>
+#                (only the jobs in Germany are read)
+#   amazon     → country code (DEU);  apple → location id (germany-DEU);  google → location (Germany)
+# domain: the company's email domain. It helps link Gmail replies to the right job.
+#
+# Picked on 2026-11-23 for a backend (C#/.NET, Java/Kotlin, AWS) profile: each board had
+# backend/platform roles in the Munich area or remote in Germany/EU at that time.
+# Many German employers use other systems (Personio, SmartRecruiters, own sites): those jobs
+# come in through the Arbeitsagentur search (settings.yaml) and LinkedIn alert emails.
+
+companies:
+  # Munich offices
+  - { name: Celonis,                 ats: greenhouse, slug: celonis,                  domain: celonis.com }
+  - { name: commercetools,           ats: greenhouse, slug: commercetools,            domain: commercetools.com }
+  - { name: Helsing,                 ats: greenhouse, slug: helsing,                  domain: helsing.ai }
+  - { name: Isar Aerospace,          ats: greenhouse, slug: isaraerospace,            domain: isaraerospace.com }
+  - { name: NavVis,                  ats: greenhouse, slug: navvis,                   domain: navvis.com }
+  - { name: Proxima Fusion,          ats: ashby,      slug: proxima-fusion,           domain: proximafusion.com }
+  - { name: EGYM,                    ats: ashby,      slug: egym,                     domain: egym.com }
+  - { name: The Exploration Company, ats: ashby,      slug: the-exploration-company,  domain: exploration.space }
+  - { name: DeepL,                   ats: ashby,      slug: deepl,                    domain: deepl.com }
+  - { name: Moss,                    ats: ashby,      slug: moss,                     domain: getmoss.com }
+  - { name: Anthropic,               ats: greenhouse, slug: anthropic,                domain: anthropic.com }
+  - { name: OpenAI,                  ats: ashby,      slug: openai,                   domain: openai.com }
+  - { name: Palantir,                ats: lever,      slug: palantir,                 domain: palantir.com }
+  # Remote in Germany / EMEA
+  - { name: Grafana Labs,            ats: greenhouse, slug: grafanalabs,              domain: grafana.com }
+  - { name: ClickHouse,              ats: ashby,      slug: clickhouse,               domain: clickhouse.com }
+  - { name: Supabase,                ats: ashby,      slug: supabase,                 domain: supabase.io }
+  - { name: Canonical,               ats: greenhouse, slug: canonical,                domain: canonical.com }
+  - { name: Neo4j,                   ats: greenhouse, slug: neo4j,                    domain: neo4j.com }
+  - { name: Camunda,                 ats: ashby,      slug: camunda,                  domain: camunda.com }
+  - { name: n8n,                     ats: ashby,      slug: n8n,                      domain: n8n.io }
+  - { name: Pliant,                  ats: ashby,      slug: pliant,                   domain: getpliant.com }
+  - { name: Qonto,                   ats: ashby,      slug: qonto,                    domain: qonto.com }
+  - { name: GitLab,                  ats: greenhouse, slug: gitlab,                   domain: gitlab.com }
+  - { name: tonies,                  ats: ashby,      slug: tonies,                   domain: tonies.com }
+  - { name: ElevenLabs,              ats: ashby,      slug: elevenlabs,               domain: elevenlabs.io }
+  - { name: Cohere,                  ats: ashby,      slug: cohere,                   domain: cohere.com }
+  # Large employers with Munich offices, on their own career sites (only jobs in Germany are read).
+  # Microsoft and Meta block automatic reads: their jobs come in through the LinkedIn search.
+  - { name: Google,                  ats: google,     slug: Germany,                  domain: google.com }
+  - { name: Apple,                   ats: apple,      slug: germany-DEU,              domain: apple.com }
+  - { name: Amazon,                  ats: amazon,     slug: DEU,                      domain: amazon.com }
+  - { name: NVIDIA,                  ats: workday,    slug: nvidia.wd5/NVIDIAExternalCareerSite, domain: nvidia.com }
+  - { name: Intel,                   ats: workday,    slug: intel.wd1/External,       domain: intel.com }
+  - { name: Salesforce,              ats: workday,    slug: salesforce.wd12/External_Career_Site, domain: salesforce.com }
+  - { name: Cisco,                   ats: workday,    slug: cisco.wd5/Cisco_Careers,  domain: cisco.com }
+  - { name: Adobe,                   ats: workday,    slug: adobe.wd5/external_experienced, domain: adobe.com }
+  - { name: Red Hat,                 ats: workday,    slug: redhat.wd5/jobs,          domain: redhat.com }
+  - { name: Workday,                 ats: workday,    slug: workday.wd5/Workday,      domain: workday.com }
+  - { name: HP,                      ats: workday,    slug: hp.wd5/ExternalCareerSite, domain: hp.com }
+  - { name: Mastercard,              ats: workday,    slug: mastercard.wd1/CorporateCareers, domain: mastercard.com }

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123f45">
+<meta name="description" content="Applier for Hermes: find jobs, tailor documents, apply, track replies.">
+<title>{% block title %}Dashboard{% endblock %} · Applier · Hermes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='7' fill='%23123f45'/%3E%3Cpath d='M10 9v14M22 9v14M10 16h12' stroke='%23e9c46a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/app.css?v=ui-recovery-2">
+<script src="/static/vendor/htmx-1.9.12.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Applier for Hermes home">
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="2" y="2" width="28" height="28" rx="7" fill="#123f45"/>
+      <path d="M10 9v14M22 9v14M10 16h12" stroke="#e9c46a" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <span>Applier <span class="brand-sub">· Hermes</span></span>
+  </a>
+  {% set path = request.url.path %}
+  <nav class="nav">
+    <a href="/" {% if path == '/' %}aria-current="page"{% endif %}>Dashboard</a>
+    <a href="/jobs" {% if path == '/jobs' %}aria-current="page"{% endif %}>Jobs</a>
+    <a href="/board" {% if path == '/board' %}aria-current="page"{% endif %}>Board</a>
+    <a href="/apply" {% if path.startswith('/apply') %}aria-current="page"{% endif %}>Apply bot</a>
+    <a href="/emails" {% if path.startswith('/emails') %}aria-current="page"{% endif %}>Emails{% if unmatched_count %}<span class="badge" title="Unmatched emails">{{ unmatched_count }}</span>{% endif %}</a>
+    <a href="/companies" {% if path == '/companies' %}aria-current="page"{% endif %}>Companies</a>
+    <a href="/sources" {% if path == '/sources' %}aria-current="page"{% endif %}>Sources</a>
+    <a href="/profile" {% if path == '/profile' %}aria-current="page"{% endif %}>Profile</a>
+  </nav>
+  <div class="top-right">
+    <span class="chip model-chip" title="Model used for scoring, tailoring and form answers (config/settings.yaml → llm)">Model: {{ llm_label() }}</span>
+    <div id="runs" hx-get="/actions/status" hx-trigger="every 6s" hx-swap="innerHTML">{% include "_runs.html" %}</div>
+    <a class="btn primary small" href="/add" title="Add a job (A)">+ Add job</a>
+  </div>
+</header>
+<main>
+  {% if is_sample_profile and path != '/profile' %}
+  <div class="banner warn">
+    <strong>Sample profile in use.</strong> Tailored documents use "Alex Example".
+    <a href="/profile">Set up your profile</a>.
+  </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+<div class="help">Keys: <kbd>g</kbd> dashboard · <kbd>j</kbd> jobs · <kbd>b</kbd> board · <kbd>e</kbd> emails · <kbd>a</kbd> add · <kbd>/</kbd> search</div>
+<script>
+(function () {
+  const go = { g: "/", j: "/jobs", b: "/board", e: "/emails", a: "/add" };
+  document.addEventListener("keydown", (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const t = ev.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    if (ev.key === "/") { const s = document.querySelector("input[type=search]"); if (s) { ev.preventDefault(); s.focus(); } return; }
+    if (go[ev.key]) { location.href = go[ev.key]; }
+  });
+  // A polling failure must not look like a frozen worker or replace its controls with an error page.
+  const requestPath = (detail) => (detail.requestConfig?.path || '').split('?')[0];
+  const liveError = (ev) => {
+    const detail = ev.detail || {};
+    let message = 'Connection to the tracker failed. Refresh to check the latest state before retrying an action.';
+    if (detail.xhr?.getResponseHeader('X-Applier-Error') === 'true') {
+      const doc = new DOMParser().parseFromString(detail.xhr.responseText, 'text/html');
+      message = doc.querySelector('[data-ui-error] p')?.textContent || message;
+    }
+    let banner = document.getElementById('live-error');
+    if (!banner) {
+      banner = document.createElement('div'); banner.id = 'live-error';
+      banner.className = 'banner err'; banner.setAttribute('role', 'alert');
+      document.querySelector('main').prepend(banner);
+    }
+    banner.dataset.path = requestPath(detail);
+    banner.textContent = 'Live update failed: ' + message;
+  };
+  ['htmx:responseError', 'htmx:sendError', 'htmx:timeout'].forEach(name => document.addEventListener(name, liveError));
+  document.addEventListener('htmx:afterRequest', ev => {
+    const banner = document.getElementById('live-error');
+    if (banner && ev.detail.successful && banner.dataset.path === requestPath(ev.detail)) banner.remove();
+  });
+  // Buttons that start slow work: show a spinner and block a double submit.
+  document.addEventListener("submit", (ev) => {
+    const b = ev.target.querySelector("button[data-busy]");
+    if (b) { b.disabled = true; b.innerHTML = '<span class="spinner"></span> ' + b.dataset.busy; }
+  });
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

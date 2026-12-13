@@ -1,0 +1,14 @@
+{% macro status(s) %}<span class="st st-{{ s }}">{{ s|label }}</span>{% endmacro %}
+
+{% macro score(v) %}
+{%- if v is none -%}<span class="score none" title="Not scored">–</span>
+{%- else -%}<span class="score s{{ v|round(0, 'floor')|int }}" title="Fit score {{ v }}/5">{{ '%g'|format(v) }}</span>{%- endif -%}
+{% endmacro %}
+
+{% macro status_select(job, statuses) %}
+<form class="inline" method="post" action="/jobs/{{ job.id }}/status">
+  <select name="status" onchange="this.form.submit()" aria-label="Change status" style="width:auto">
+    {% for s in statuses %}<option value="{{ s }}" {% if s == job.status %}selected{% endif %}>{{ s|label }}</option>{% endfor %}
+  </select>
+</form>
+{% endmacro %}
